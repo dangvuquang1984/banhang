@@ -39,6 +39,7 @@ export function useProducts() {
           .from('products')
           .select(
             `id, name, origin, price_sell, price_original, cost_price,
+             price_min, price_max, price_on_request,
              is_on_sale, sale_percent, sale_ends_at,
              stock_status, is_active, created_at,
              categories(id, name),

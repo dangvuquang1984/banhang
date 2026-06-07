@@ -124,7 +124,7 @@ export default function ProductDetailPage() {
               <img
                 src={images[activeImg].public_url}
                 alt={product.name}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-gray-300 text-8xl">📦</div>
@@ -140,7 +140,7 @@ export default function ProductDetailPage() {
                   className={`w-16 h-16 rounded-xl overflow-hidden border-2 transition
                     ${i === activeImg ? 'border-blue-500' : 'border-transparent hover:border-gray-300'}`}
                 >
-                  <img src={img.public_url} alt="" className="w-full h-full object-cover" />
+                  <img src={img.public_url} alt="" className="w-full h-full object-contain" />
                 </button>
               ))}
             </div>
@@ -172,23 +172,46 @@ export default function ProductDetailPage() {
             )}
           </div>
 
-          {/* Gia */}
+          {/* Giá — 3 chế độ */}
           <div className="space-y-1">
-            <div className="flex items-baseline gap-3">
-              <span className="text-3xl font-bold text-blue-700"
-                style={{ fontFamily: 'var(--font-mono)' }}>
-                {formatVND(displayPrice)}
-              </span>
-              {saleActive && originalPrice !== displayPrice && (
-                <span className="text-lg text-gray-400 line-through">
-                  {formatVND(originalPrice)}
-                </span>
-              )}
-            </div>
-            {saleActive && product.sale_ends_at && (
-              <p className="text-xs text-red-500">
-                Kết thúc giảm giá: {new Date(product.sale_ends_at).toLocaleDateString('vi-VN')}
-              </p>
+            {product.price_on_request ? (
+              <div className="flex items-center gap-2 bg-orange-50 border border-orange-200 rounded-xl px-4 py-3">
+                <span className="text-xl">📞</span>
+                <div>
+                  <p className="font-bold text-orange-700 text-lg">Liên hệ tham khảo giá</p>
+                  <p className="text-xs text-orange-500">Giá sản phẩm dao động theo thị trường</p>
+                </div>
+              </div>
+            ) : product.price_min != null ? (
+              <div className="bg-purple-50 border border-purple-200 rounded-xl px-4 py-3">
+                <p className="text-xs text-purple-500 font-medium mb-1">Giá dao động theo thị trường</p>
+                <p className="text-2xl font-bold text-purple-700"
+                  style={{ fontFamily: 'var(--font-mono)' }}>
+                  {formatVND(product.price_min)}
+                  <span className="text-lg text-purple-400 mx-2">–</span>
+                  {formatVND(product.price_max)}
+                </p>
+                <p className="text-xs text-purple-400 mt-1">Liên hệ để xác nhận giá chính xác</p>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-baseline gap-3">
+                  <span className="text-3xl font-bold text-blue-700"
+                    style={{ fontFamily: 'var(--font-mono)' }}>
+                    {formatVND(displayPrice)}
+                  </span>
+                  {saleActive && originalPrice !== displayPrice && (
+                    <span className="text-lg text-gray-400 line-through">
+                      {formatVND(originalPrice)}
+                    </span>
+                  )}
+                </div>
+                {saleActive && product.sale_ends_at && (
+                  <p className="text-xs text-red-500">
+                    Kết thúc giảm giá: {new Date(product.sale_ends_at).toLocaleDateString('vi-VN')}
+                  </p>
+                )}
+              </>
             )}
           </div>
 

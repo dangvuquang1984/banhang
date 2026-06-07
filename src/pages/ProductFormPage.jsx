@@ -21,10 +21,35 @@ import { useCategories }  from '../hooks/useCategories'
 import { useImageUpload } from '../hooks/useImageUpload'
 import { useAuthStore }   from '../stores/authStore'
 
+// 3 chế độ giá
+const PRICE_MODES = {
+  fixed:   'fixed',    // Giá cố định — nhập price_sell
+  range:   'range',    // Giá dao động — nhập price_min + price_max
+  contact: 'contact',  // Liên hệ — ẩn hết số
+}
+
 const EMPTY_FORM = {
-  name: '', category_id: '', origin: '', description: '', price_sell: '',
-  cost_price: '', stock_quantity: '',
+  name: '', category_id: '', origin: '', description: '',
+  price_mode:      'fixed',  // 'fixed' | 'range' | 'contact'
+  price_sell:      '',       // Chế độ fixed
+  price_min:       '',       // Chế độ range — giá từ
+  price_max:       '',       // Chế độ range — giá đến
+  cost_price:      '',       // Giá gốc nội bộ — mọi chế độ
+  stock_quantity:  '',
+  price_on_request: false,   // Sync với price_mode === 'contact'
   is_on_sale: false, sale_percent: '', price_original: '', sale_ends_at: '',
+}
+
+// Format số tiền VND realtime: "1200000" → "1.200.000"
+function formatInputPrice(val) {
+  if (!val && val !== 0) return ''
+  const num = String(val).replace(/\D/g, '')
+  return num.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}
+
+// Parse về số: "1.200.000" → 1200000
+function parseInputPrice(val) {
+  return Number(String(val).replace(/\./g, '')) || 0
 }
 
 export default function ProductFormPage() {
@@ -54,18 +79,26 @@ export default function ProductFormPage() {
         .single()
       if (qErr || !data) { setError('Không tìm thấy sản phẩm.'); return }
 
+      // Xác định price_mode từ dữ liệu DB
+      const priceMode = data.price_on_request ? 'contact'
+        : (data.price_min != null ? 'range' : 'fixed')
+
       setForm({
-        name:           data.name ?? '',
-        category_id:    data.category_id ?? '',
-        origin:         data.origin ?? '',
-        description:    data.description ?? '',
-        price_sell:     data.price_sell ?? '',
-        cost_price:     data.cost_price ?? '',
-        stock_quantity: data.stock_quantity ?? '',
-        is_on_sale:     data.is_on_sale ?? false,
-        sale_percent:   data.sale_percent ?? '',
-        price_original: data.price_original ?? '',
-        sale_ends_at:   data.sale_ends_at ? data.sale_ends_at.slice(0, 16) : '',
+        name:             data.name ?? '',
+        category_id:      data.category_id ?? '',
+        origin:           data.origin ?? '',
+        description:      data.description ?? '',
+        price_mode:       priceMode,
+        price_sell:       data.price_sell ? formatInputPrice(data.price_sell) : '',
+        price_min:        data.price_min  ? formatInputPrice(data.price_min)  : '',
+        price_max:        data.price_max  ? formatInputPrice(data.price_max)  : '',
+        cost_price:       data.cost_price ? formatInputPrice(data.cost_price) : '',
+        stock_quantity:   data.stock_quantity ?? '',
+        price_on_request: data.price_on_request ?? false,
+        is_on_sale:       data.is_on_sale ?? false,
+        sale_percent:     data.sale_percent ?? '',
+        price_original:   data.price_original ? formatInputPrice(data.price_original) : '',
+        sale_ends_at:     data.sale_ends_at ? data.sale_ends_at.slice(0, 16) : '',
       })
       setImages((data.product_images || []).sort((a, b) => a.sort_order - b.sort_order))
     }
@@ -82,18 +115,26 @@ export default function ProductFormPage() {
     setError('')
 
     try {
+      const isContact = form.price_mode === 'contact'
+      const isRange   = form.price_mode === 'range'
+
       const payload = {
-        name:           form.name.trim(),
-        category_id:    form.category_id || null,
-        origin:         form.origin.trim() || null,
-        description:    form.description.trim() || null,
-        price_sell:     Number(form.price_sell),
-        cost_price:     form.cost_price !== '' ? Number(form.cost_price) : null,
-        stock_quantity: form.stock_quantity !== '' ? Number(form.stock_quantity) : 0,
-        is_on_sale:     form.is_on_sale,
-        sale_percent:   form.is_on_sale && form.sale_percent ? Number(form.sale_percent) : null,
-        price_original: form.is_on_sale && form.price_original ? Number(form.price_original) : null,
-        sale_ends_at:   form.is_on_sale && form.sale_ends_at ? new Date(form.sale_ends_at).toISOString() : null,
+        name:             form.name.trim(),
+        category_id:      form.category_id || null,
+        origin:           form.origin.trim() || null,
+        description:      form.description.trim() || null,
+        // Giá theo chế độ
+        price_sell:       isContact ? 0 : (isRange ? 0 : parseInputPrice(form.price_sell)),
+        price_min:        isRange ? parseInputPrice(form.price_min) : null,
+        price_max:        isRange ? parseInputPrice(form.price_max) : null,
+        price_on_request: isContact,
+        cost_price:       form.cost_price !== '' ? parseInputPrice(form.cost_price) : null,
+        stock_quantity:   form.stock_quantity !== '' ? Number(form.stock_quantity) : 0,
+        // Giảm giá chỉ áp dụng cho chế độ fixed
+        is_on_sale:       form.is_on_sale && !isContact && !isRange,
+        sale_percent:     form.is_on_sale && form.sale_percent ? Number(form.sale_percent) : null,
+        price_original:   form.is_on_sale && form.price_original ? parseInputPrice(form.price_original) : null,
+        sale_ends_at:     form.is_on_sale && form.sale_ends_at ? new Date(form.sale_ends_at).toISOString() : null,
       }
 
       let productId = id
@@ -187,15 +228,82 @@ export default function ProductFormPage() {
             className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
-        {/* Giá bán + Giá gốc + Số lượng — 3 cột */}
-        <div className="grid grid-cols-3 gap-4">
-          <div className="space-y-1">
-            <label className="text-sm font-medium text-gray-700">Giá bán (VND) *</label>
-            <input type="number" required min={0} value={form.price_sell}
-              onChange={(e) => setField('price_sell', e.target.value)}
-              placeholder="VD: 350.000"
-              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        {/* ── CHỌN CHẾ ĐỘ GIÁ ── */}
+        <div className="border border-gray-200 rounded-xl p-4 space-y-4">
+          <p className="text-sm font-medium text-gray-700">Chế độ giá hiển thị</p>
+
+          {/* 3 nút chọn chế độ */}
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { mode: 'fixed',   label: '💰 Giá cố định',  desc: 'Hiện 1 mức giá cụ thể' },
+              { mode: 'range',   label: '↕️ Giá dao động', desc: 'Hiện khoảng từ – đến' },
+              { mode: 'contact', label: '📞 Liên hệ',       desc: 'Ẩn giá, yêu cầu liên hệ' },
+            ].map(({ mode, label, desc }) => (
+              <button key={mode} type="button"
+                onClick={() => setField('price_mode', mode)}
+                className={`px-3 py-2.5 rounded-xl border-2 text-left transition
+                  ${form.price_mode === mode
+                    ? mode === 'contact' ? 'border-orange-500 bg-orange-50'
+                      : mode === 'range' ? 'border-purple-500 bg-purple-50'
+                      : 'border-blue-500 bg-blue-50'
+                    : 'border-gray-200 hover:border-gray-300 bg-white'}`}>
+                <p className={`text-sm font-semibold ${
+                  form.price_mode === mode
+                    ? mode === 'contact' ? 'text-orange-700'
+                      : mode === 'range' ? 'text-purple-700'
+                      : 'text-blue-700'
+                    : 'text-gray-700'
+                }`}>{label}</p>
+                <p className="text-[11px] text-gray-400 mt-0.5">{desc}</p>
+              </button>
+            ))}
           </div>
+
+          {/* Input giá theo chế độ */}
+          {form.price_mode === 'fixed' && (
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-gray-700">Giá bán (VND) *</label>
+              <input type="text" inputMode="numeric" required
+                value={form.price_sell}
+                onChange={(e) => setField('price_sell', formatInputPrice(e.target.value))}
+                placeholder="VD: 1.200.000"
+                className="w-full px-4 py-2.5 border border-blue-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          )}
+
+          {form.price_mode === 'range' && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-gray-700">Giá từ (VND) *</label>
+                <input type="text" inputMode="numeric" required
+                  value={form.price_min}
+                  onChange={(e) => setField('price_min', formatInputPrice(e.target.value))}
+                  placeholder="VD: 6.000.000"
+                  className="w-full px-4 py-2.5 border border-purple-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-gray-700">Giá đến (VND) *</label>
+                <input type="text" inputMode="numeric" required
+                  value={form.price_max}
+                  onChange={(e) => setField('price_max', formatInputPrice(e.target.value))}
+                  placeholder="VD: 8.000.000"
+                  className="w-full px-4 py-2.5 border border-purple-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
+              </div>
+              <p className="col-span-2 text-xs text-purple-600">
+                Viewer sẽ thấy: <strong>{form.price_min || '?'} – {form.price_max || '?'} đ</strong>
+              </p>
+            </div>
+          )}
+
+          {form.price_mode === 'contact' && (
+            <div className="bg-orange-50 border border-orange-200 rounded-xl px-4 py-3 text-sm text-orange-700">
+              📞 Viewer sẽ thấy: <strong>"Liên hệ tham khảo giá"</strong> — không hiện số tiền nào.
+            </div>
+          )}
+        </div>
+
+        {/* Giá gốc nội bộ + Số lượng */}
+        <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
             <label className="text-sm font-medium text-gray-700 flex items-center gap-1">
               Giá gốc (VND)
@@ -203,8 +311,9 @@ export default function ProductFormPage() {
                 🔒 Nội bộ
               </span>
             </label>
-            <input type="number" min={0} value={form.cost_price}
-              onChange={(e) => setField('cost_price', e.target.value)}
+            <input type="text" inputMode="numeric"
+              value={form.cost_price}
+              onChange={(e) => setField('cost_price', formatInputPrice(e.target.value))}
               placeholder="Giá nhập hàng"
               className="w-full px-4 py-2.5 border border-amber-200 bg-amber-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
             <p className="text-xs text-amber-600">Chỉ Saler & Admin thấy</p>

@@ -49,7 +49,6 @@ export default function ContactButtons({ product }) {
                      bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200">
           <span className="text-lg">{ch.icon}</span>
           Hỏi mua qua {ch.name}
-          {ch.value && <span className="text-xs font-normal opacity-70">({ch.value})</span>}
         </button>
       ))}
     </div>

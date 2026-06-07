@@ -38,7 +38,7 @@ export default function ProductCard({ product }) {
             src={product.thumbnail}
             alt={product.name}
             loading="lazy"
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-gray-300 text-5xl">
@@ -77,17 +77,32 @@ export default function ProductCard({ product }) {
           {product.name}
         </h3>
 
-        {/* Giá bán */}
-        <div className="flex items-baseline gap-2">
-          <span className="text-base font-bold text-blue-700">
-            {formatVND(displayPrice)}
-          </span>
-          {saleActive && originalPrice !== displayPrice && (
-            <span className="text-xs text-gray-400 line-through">
-              {formatVND(originalPrice)}
+        {/* Giá — 3 chế độ */}
+        {product.price_on_request ? (
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-orange-600 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-lg">
+              📞 Liên hệ tham khảo giá
             </span>
-          )}
-        </div>
+          </div>
+        ) : product.price_min != null ? (
+          <div className="space-y-0.5">
+            <p className="text-[11px] text-purple-500 font-medium">Giá dao động</p>
+            <p className="text-sm font-bold text-purple-700">
+              {formatVND(product.price_min)} – {formatVND(product.price_max)}
+            </p>
+          </div>
+        ) : (
+          <div className="flex items-baseline gap-2">
+            <span className="text-base font-bold text-blue-700">
+              {formatVND(displayPrice)}
+            </span>
+            {saleActive && originalPrice !== displayPrice && (
+              <span className="text-xs text-gray-400 line-through">
+                {formatVND(originalPrice)}
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Giá gốc — chỉ Saler & Admin thấy */}
         {isEditor && product.cost_price != null && (
