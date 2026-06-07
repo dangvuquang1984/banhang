@@ -1,0 +1,65 @@
+/* Google Fonts - phai o dau file truoc tat ca rules */
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
+
+/* Tailwind CSS v4 */
+@import "tailwindcss";
+
+/* CSS Variables - Design System */
+:root {
+  --color-primary:   #1E3A5F;
+  --color-accent:    #2563EB;
+  --color-surface:   #F8FAFC;
+  --color-card:      #FFFFFF;
+  --color-sale:      #DC2626;
+  --color-bestsell:  #D97706;
+  --color-instock:   #16A34A;
+  --color-lowstock:  #D97706;
+  --color-outstock:  #DC2626;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body:    'DM Sans', system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
+}
+
+/* Reset & Base */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background: var(--color-surface);
+  color: #1A1A1A;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Skeleton animation */
+@keyframes shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position:  400px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite linear;
+  border-radius: 6px;
+}
+
+/* Sale badge pulse */
+@keyframes pulse-sale {
+  0%, 100% { transform: scale(1); }
+  50%       { transform: scale(1.05); }
+}
+.badge-sale { animation: pulse-sale 2s ease-in-out infinite; }
+
+/* Card hover lift */
+.card-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 32px -8px rgba(30,58,95,0.18);
+}
+
+/* Scrollbar mong */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
